@@ -32,7 +32,7 @@
     return d;
   }
   let doc = ejemplo(), sel = [], arma = null, hist = [], fut = [], ultimoR = null, cuenta = 0;
-  const op = { col: "rojo", matCol: null, dib: { ls: "c", col: "blanco", g: 2, fill: false }, numerar: false, tab: "jug" };
+  const op = { col: "rojo", matCol: null, dib: { ls: "c", col: "blanco", g: 2, fill: false }, numerar: false, forma: "jug", tab: "jug" };
 
   // ---------- escena ----------
   const canvas = $("lienzo"), ren = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: false });
@@ -119,8 +119,8 @@
     else if (it.t === "txt") { n = new T.Group(); const s = etiqueta(it.txt || "Texto", it.col, 1), k = 1.35 * ESC() * (it.s || 1); s.scale.multiplyScalar(k); n.add(s); n.position.set(it.x, 0.1, it.z); capaO.add(n); }
     else {
       n = new T.Group(); const m = Modelos.crear(it), s = escala(it); m.scale.setScalar(s); m.rotation.y = it.r || 0; n.add(m); n.position.set(it.x, 0, it.z); const caja = MATERIAL[it.m]?.caja;
-      if (!caja && it.m !== "aro") { const b = new T.Mesh(manchaG, manchaM), d = Modelos.radio(it) * s * (it.t === "jug" ? 1.9 : 2.5); b.scale.set(d, 1, d); b.position.y = 0.015; b.renderOrder = 3; n.add(b); }
-      if (it.txt) { const e = etiqueta(it.txt); e.scale.multiplyScalar(0.48 * ESC()); e.position.y = (Modelos.alto(it) + 0.34) * s; n.add(e); } capaO.add(n);
+      if (!caja && it.m !== "aro") { const b = new T.Mesh(manchaG, manchaM), d = Modelos.radio(it) * s * (Modelos.esFicha(it) ? 2.5 : it.t === "jug" ? 1.9 : 2.5); b.scale.set(d, 1, d); b.position.y = 0.015; b.renderOrder = 3; n.add(b); }
+      if (it.txt && !Modelos.enFicha(it)) { const e = etiqueta(it.txt); e.scale.multiplyScalar(0.48 * ESC()); e.position.y = (Modelos.alto(it) + 0.34) * s; n.add(e); } capaO.add(n);
     }
     n.userData.id = it.id; nodos.set(it.id, n); return n;
   }
@@ -200,14 +200,14 @@
   function barra() {
     const L = elegidos(), b = $("barra"); b.hidden = !L.length; if (!L.length) return; const it = L[0], uno = L.length === 1, dib = L.every((i) => i.t === "fig" || i.t === "lin"), colo = L.filter((i) => i.t !== "bal"), B = (a, h, lab, p) => `<button data-a="${a}" ${lab ? `aria-label="${lab}" title="${lab}"` : ""} ${p === undefined ? "" : `aria-pressed="${p}"`}>${h}</button>`;
     let h = uno ? "" : `<span>${L.length} elementos</span>`; if (colo.length) h += B("color", `<i class="pt" style="--c:${esc(COLORES[colo[0].col])}"></i>`, "Color");
-    if (uno && it.t === "jug") h += B("pose", "Postura"); if (uno && (it.t === "jug" || it.t === "txt")) h += `<input id="nota" maxlength="24" placeholder="${it.t === "txt" ? "Texto" : "Nº o nombre"}" aria-label="${it.t === "txt" ? "Texto" : "Número o nombre"}" value="${esc(it.txt || "")}" autocomplete="off">`;
+    if (uno && it.t === "jug") h += B("pose", Modelos.esFicha(L[0]) ? "Forma" : "Postura"); if (uno && (it.t === "jug" || it.t === "txt")) h += `<input id="nota" maxlength="24" placeholder="${it.t === "txt" ? "Texto" : "Nº o nombre"}" aria-label="${it.t === "txt" ? "Texto" : "Número o nombre"}" value="${esc(it.txt || "")}" autocomplete="off">`;
     if (dib) { h += B("ls:c", I.c, "Línea continua", it.ls === "c") + B("ls:d", I.d, "Línea discontinua", it.ls === "d"); if (L.every((i) => i.t === "lin")) h += B("ls:o", I.o, "Conducción", it.ls === "o"); if (L.every((i) => i.t === "fig")) h += B("fill", "Relleno", "", !!it.fill); h += B("g", "Grosor"); } else h += B("s-", I.men, "Más pequeño") + B("s+", I.mas, "Más grande");
     if (uno && dib) h += `<span id="medida">${medidas(it)}</span>`; h += B("dup", I.dup, "Duplicar") + B("bor", I.bor, "Borrar"); b.innerHTML = h;
-    const n = $("nota"); if (n) { n.oninput = () => { it.txt = n.value; rehaz(it); }; n.onchange = hecho; n.onkeydown = (e) => e.key === "Enter" && n.blur(); }
+    const n = $("nota"); if (n) { n.oninput = () => { it.txt = n.value; delete it.sinNum; rehaz(it); }; n.onchange = hecho; n.onkeydown = (e) => e.key === "Enter" && n.blur(); }
   }
   $("barra").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; const a = b.dataset.a, L = elegidos();
     if (a === "color") return popColor((c) => { for (const i of L) if (i.t !== "bal") { i.col = c; rehaz(i); } hecho(); barra(); });
-    if (a === "pose") { const p = $("pop"); if (!p.hidden && p.dataset.q === "pose") return void (p.hidden = true); p.dataset.q = "pose"; p.innerHTML = `<div class="fichas">${Object.keys(POSES).map((k) => `<button class="ficha" data-p="${k}" aria-pressed="${L[0].pose === k}"><img src="${mini("jug", k, L[0].col)}" alt="">${POSES[k]}</button>`).join("")}</div>`; p.hidden = false; p.onclick = (v) => { const k = v.target.closest("[data-p]")?.dataset.p; if (!k) return; L[0].pose = k; rehaz(L[0]); p.hidden = true; hecho(); }; return; }
+    if (a === "pose") { const p = $("pop"); if (!p.hidden && p.dataset.q === "pose") return void (p.hidden = true); p.dataset.q = "pose"; p.innerHTML = `<div class="fichas">${Object.keys({ ...POSES, ...Modelos.FICHAS }).map((k) => `<button class="ficha" data-p="${k}" aria-pressed="${L[0].pose === k}"><img src="${mini("jug", k, L[0].col)}" alt="">${POSES[k] || Modelos.FICHAS[k]}</button>`).join("")}</div>`; p.hidden = false; p.onclick = (v) => { const k = v.target.closest("[data-p]")?.dataset.p; if (!k) return; L[0].pose = k; delete L[0].antes; if (k === "fichapie") L[0].r = 0; rehaz(L[0]); p.hidden = true; hecho(); }; return; }
     if (a === "bor") return borra(); if (a === "dup") return duplica();
     for (const i of L) { if (a.startsWith("ls:")) i.ls = a[3]; else if (a === "fill") i.fill = !L[0].fill === true && i === L[0] ? true : i === L[0] ? false : L[0].fill; else if (a === "g") i.g = (i.g % 3) + 1; else i.s = max(0.4, min(3, (i.s || 1) * (a === "s+" ? 1.15 : 1 / 1.15))); rehaz(i); } aros(); defAsas(); barra(); hecho(); };
   const muestras = (v) => `<div class="colores">${Object.entries(COLORES).map(([k, c]) => `<button data-c="${k}" style="--c:${c}" aria-label="${k}" aria-pressed="${k === v}"></button>`).join("")}</div>`;
@@ -217,10 +217,15 @@
   function duplica() { const d = 1.3 * ESC(), n = elegidos().map((i) => { const c = JSON.parse(JSON.stringify(i)); c.id = nid(); if (c.t === "jug") c.ap = ++cuenta; corre(c, d, 0); doc.items.push(c); monta(c); return c.id; }); sombras(); seleccion(n); hecho(); }
 
   // ---------- colocar ----------
+  function convierte(aFichas) { // todos los jugadores del campo (no los entrenadores), y vuelta atrás con su postura
+    para(); let n = 0; const cuentas = {}; for (const it of doc.items) if (it.t === "jug" && !/entrenador|carpeta/.test(it.pose)) { cuentas[it.col] = (cuentas[it.col] || 0) + 1; if (Modelos.esFicha(it) === aFichas) continue; n++;
+      if (aFichas) { it.antes = it.pose; it.pose = "ficha"; if (!it.txt) { it.txt = String(cuentas[it.col]); it.sinNum = 1; } } else { it.pose = it.antes || "parado"; delete it.antes; if (it.sinNum) it.txt = ""; delete it.sinNum; } rehaz(it); }
+    if (n) { sombras(); aros(); defAsas(); barra(); hecho(); }
+  }
   const rDefecto = () => ultimoR ?? ((campo().porterias || []).length === 1 ? PI : PI / 2);
   function crea(a, x, z) {
     const it = { id: nid(), t: a.t, x, z, r: 0, s: 1 };
-    if (a.t === "jug") { Object.assign(it, { pose: a.k, col: /entrenador|carpeta/.test(a.k) ? op.coachCol || "negro" : op.col, ap: ++cuenta, r: /entrenador|carpeta/.test(a.k) ? 0 : a.k === "portero" ? (campo().porterias?.length === 1 ? 0 : x < 0 ? PI / 2 : -PI / 2) : rDefecto() }); if (op.numerar && !/entrenador|carpeta/.test(a.k)) it.txt = String(doc.items.filter((i) => i.t === "jug" && i.col === it.col && !/entrenador|carpeta/.test(i.pose)).length + 1); }
+    if (a.t === "jug") { Object.assign(it, { pose: a.k, col: /entrenador|carpeta/.test(a.k) ? op.coachCol || "negro" : op.col, ap: ++cuenta, r: /entrenador|carpeta|fichapie/.test(a.k) ? 0 : a.k === "portero" ? (campo().porterias?.length === 1 ? 0 : x < 0 ? PI / 2 : -PI / 2) : rDefecto() }); if ((op.numerar || Modelos.esFicha(it)) && !/entrenador|carpeta/.test(a.k)) it.txt = String(doc.items.filter((i) => i.t === "jug" && i.col === it.col && !/entrenador|carpeta/.test(i.pose)).length + 1); }
     else if (a.t === "mat") Object.assign(it, { m: a.k, col: op.matCol || MATERIAL[a.k].col }); else if (a.t === "bal") it.m = a.k; else Object.assign(it, { txt: "Texto", col: op.dib.col });
     doc.items.push(it); monta(it); sombras(); return it;
   }
@@ -284,9 +289,9 @@
   function irPaso(k) { para(); coloca(k); if (!graba) { base = foto(); aros(); defAsas(); barra(); tiempo(); tocadaVista(); } }
   function masPaso() { para(); if (!doc.pasos.length) doc.pasos = [toma()]; doc.pasos.splice(doc.paso + 1, 0, toma()); doc.paso++; hecho(); tiempo(); }
   function menosPaso() { const k = doc.paso; if (!k) return; para(); doc.pasos.splice(k, 1); if (doc.pasos.length < 2) { coloca(0); doc.pasos = []; } else coloca(k - 1); hecho(); aros(); defAsas(); tiempo(); }
-  const gira = (a, b, t) => a + ((((b - a) % (2 * PI)) + 3 * PI) % (2 * PI) - PI) * t, sinCarrera = (it) => /portero|entrenador|carpeta/.test(it.pose);
+  const gira = (a, b, t) => a + ((((b - a) % (2 * PI)) + 3 * PI) % (2 * PI) - PI) * t, sinCarrera = (it) => Modelos.esFicha(it) || /portero|entrenador|carpeta/.test(it.pose);
   const zancada = (n, it, rec) => { const f = Math.floor((rec / (2.5 * escala(it))) * 8) % 8; if (n.userData.f !== f) { n.userData.f = f; Modelos.postura(n.children[0], it, "corre" + f); } };
-  const pon = (n, it, pose) => { if (n.userData.f !== pose) { n.userData.f = pose; Modelos.postura(n.children[0], it, pose); } };
+  const pon = (n, it, pose) => { if (!Modelos.esFicha(it) && n.userData.f !== pose) { n.userData.f = pose; Modelos.postura(n.children[0], it, pose); } };
   const quietos = () => { for (const it of doc.items) if (it.t === "jug") { const n = nodos.get(it.id); if (n?.userData.f !== undefined) { Modelos.postura(n.children[0], it); delete n.userData.f; } } };
   const ejeR = new T.Vector3(); const rueda = (n, dx, dz) => { const d = hypot(dx, dz); if (d < 1e-5) return; const g = n.children[0].children[0], b = g.children[0], r = (b.geometry.parameters?.radius || 0.11) * g.scale.x * n.children[0].scale.x; if (g.children.length === 1) b.rotateOnWorldAxis(ejeR.set(dz / d, 0, -dx / d), d / r); };
   let anima = null, graba = null;
@@ -335,7 +340,7 @@
   // ---------- miniaturas ----------
   const minis = {}, scM = new T.Scene(), camM = new T.PerspectiveCamera(22, 1, 0.1, 60), lm = new T.DirectionalLight("#fff6e8", 3); lm.position.set(-2, 4, 3); scM.add(lm, new T.HemisphereLight("#e6eeff", "#57603e", 1.500)); scM.environment = sc.environment;
   function mini(t, k, col) {
-    const id = t + k + col; if (minis[id]) return minis[id]; const n = Modelos.crear({ t, m: k, pose: k, col, ap: 0 }); n.rotation.y = t === "jug" ? 0.55 : k === "escalera" ? 0.5 : 0.5; scM.add(n); const b = new T.Box3().setFromObject(n), c = b.getCenter(new T.Vector3()), r = b.getSize(new T.Vector3()).length() / 2, d = (r / sin(11 * G)) * (t === "jug" ? 0.94 : 0.92); camM.position.set(c.x, c.y + d * (t === "jug" ? 0.2 : 0.42), c.z + d * 0.92); camM.lookAt(c); camM.near = d * 0.1; camM.far = d * 3; camM.updateProjectionMatrix();
+    const id = t + k + col; if (minis[id]) return minis[id]; const n = Modelos.crear({ t, m: k, pose: k, col, ap: 0, txt: k in Modelos.FICHAS && k !== "peon" ? "10" : "" }), alta = t === "jug" && !(k in Modelos.FICHAS); n.rotation.y = t === "jug" ? (k === "fichapie" ? 0.35 : 0.55) : k === "escalera" ? 0.5 : 0.5; scM.add(n); const b = new T.Box3().setFromObject(n), c = b.getCenter(new T.Vector3()), r = b.getSize(new T.Vector3()).length() / 2, d = (r / sin(11 * G)) * (alta ? 0.94 : k in Modelos.FICHAS ? 0.8 : 0.92); camM.position.set(c.x, c.y + d * (alta ? 0.2 : k === "ficha" || k === "fichadir" ? 0.75 : 0.42), c.z + d * 0.92); camM.lookAt(c); camM.near = d * 0.1; camM.far = d * 3; camM.updateProjectionMatrix();
     const su = ren.shadowMap.needsUpdate; ren.shadowMap.needsUpdate = false; ren.setPixelRatio(1); ren.setSize(176, 176, false); ren.setClearColor(0, 0); ren.clear(); ren.render(scM, camM); const q = Cesped.lienzo(176, 176); q.getContext("2d").drawImage(canvas, 0, 0); minis[id] = q.toDataURL(); scM.remove(n); ren.setPixelRatio(DPR); ren.setSize(W, H, false); ren.shadowMap.needsUpdate = su; if (listo) dibuja(); return minis[id];
   }
   let listo = false;
@@ -347,7 +352,7 @@
   const pieza = (t, k, n, cont) => `<button class="ficha" data-t="${t}" data-k="${k}" aria-pressed="${!!arma && arma.t === t && arma.k === k}">${cont}${esc(n)}</button>`;
   function cajon() {
     document.querySelectorAll("#rail button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.k === op.tab)); const c = $("cajon"), t = op.tab; let h = "";
-    if (t === "jug") { const J = Object.keys(POSES), im = (k) => pieza("jug", k, POSES[k], `<img src="${mini("jug", k, op.col)}" alt="">`), E = (k) => pieza("jug", k, POSES[k], `<img src="${mini("jug", k, op.coachCol || "negro")}" alt="">`); h = `<h3>Camiseta</h3>${muestras(op.col)}<h3>Jugadores</h3><div class="fichas">${J.slice(0, 7).map(im).join("")}</div><label class="marca"><input type="checkbox" id="numerar" ${op.numerar ? "checked" : ""}>Numerar al colocar</label><h3>Entrenadores</h3><div class="fichas">${J.slice(7).map(E).join("")}</div>`; }
+    if (t === "jug") { const J = Object.keys(POSES), im = (k) => pieza("jug", k, POSES[k], `<img src="${mini("jug", k, op.col)}" alt="">`), E = (k) => pieza("jug", k, POSES[k], `<img src="${mini("jug", k, op.coachCol || "negro")}" alt="">`); const fi = op.forma === "fic", FI = Modelos.FICHAS; h = `<div class="seg"><button data-fo="jug" aria-pressed="${!fi}">Jugadores</button><button data-fo="fic" aria-pressed="${fi}">Fichas</button></div><h3>Color</h3>${muestras(op.col)}` + (fi ? `<h3>Fichas</h3><div class="fichas">${Object.keys(FI).map((k) => pieza("jug", k, FI[k], `<img src="${mini("jug", k, op.col)}" alt="">`)).join("")}</div>` : `<h3>Jugadores</h3><div class="fichas">${J.slice(0, 7).map(im).join("")}</div><label class="marca"><input type="checkbox" id="numerar" ${op.numerar ? "checked" : ""}>Numerar al colocar</label>`) + `<button class="pasa" data-pasa="1">${fi ? "Convertir todos en fichas" : "Convertir todas en jugadores"}</button><h3>Entrenadores</h3><div class="fichas">${J.slice(7).map(E).join("")}</div>`; }
     else if (t === "mat") h = `<h3>Color del material</h3>${muestras(op.matCol)}<h3>Material</h3><div class="fichas">${Object.entries(MATERIAL).map(([k, m]) => pieza("mat", k, m.n, `<img src="${mini("mat", k, op.matCol || m.col)}" alt="">`)).join("")}</div>`;
     else if (t === "bal") h = `<h3>Balones</h3><div class="fichas">${Object.entries(BALON).map(([k, m]) => pieza("bal", k, m.n, `<img src="${mini("bal", k, "")}" alt="">`)).join("")}</div>`;
     else if (t === "fig") { const d = op.dib, s = (k, v, n) => `<button data-o="${k}:${v}" aria-label="${n}" title="${n}" aria-pressed="${String(d[k]) === String(v)}">${k === "ls" ? I[v] : n}</button>`; h = `<h3>Tipo de línea</h3><div class="seg">${s("ls", "c", "Continua")}${s("ls", "d", "Discontinua")}${s("ls", "o", "Conducción")}</div><h3>Figuras</h3><div class="fichas">${Object.entries(FIGS).map(([k, n]) => pieza("fig", k, n, I[k])).join("")}</div><h3>Líneas</h3><div class="fichas">${Object.entries(LINS).map(([k, n]) => pieza(k === "txt" ? "txt" : "lin", k, n, I[k])).join("")}</div><h3>Color</h3>${muestras(d.col)}<h3>Grosor</h3><div class="seg">${s("g", 1, "Fina")}${s("g", 2, "Media")}${s("g", 3, "Gruesa")}</div><label class="marca"><input type="checkbox" id="relleno" ${d.fill ? "checked" : ""}>Rellenar las figuras</label>`; }
@@ -357,7 +362,9 @@
   function planito(c) { const m = CAMPOS[c.dataset.mc], g = c.getContext("2d"), e = min(184 / (m.w + m.m * 2), 116 / (m.h + m.m * 2)), n = 12, X = (x) => 92 + x * e, Z = (z) => 58 + z * e; for (let i = 0; i < n; i++) { g.fillStyle = i % 2 ? "#4d7330" : "#5a8238"; g.fillRect((i * 184) / n, 0, 184 / n + 1, 116); } g.strokeStyle = g.fillStyle = "#ffffffe0"; g.lineWidth = 1.4; m.d?.({ linea: (a, b, d, f) => { g.beginPath(); g.moveTo(X(a), Z(b)); g.lineTo(X(d), Z(f)); g.stroke(); }, rect: (a, b, w, h) => g.strokeRect(X(a), Z(b), w * e, h * e), arco: (x, z, r, a, b) => { g.beginPath(); g.arc(X(x), Z(z), r * e, a * G, b * G); g.stroke(); }, punto: (x, z) => g.fillRect(X(x) - 1, Z(z) - 1, 2, 2), desgaste() {} }); }
   $("cajon").onclick = (e) => {
     const b = e.target.closest("button"); if (!b || ges?.arr) return; const d = b.dataset;
-    if (d.c) { if (op.tab === "jug") op.col = d.c; else if (op.tab === "mat") op.matCol = op.matCol === d.c ? null : d.c; else op.dib.col = d.c; const s = $("cajon").scrollTop; cajon(); $("cajon").scrollTop = s; }
+    if (d.fo) { op.forma = d.fo; desarma(); cajon(); $("cajon").scrollTop = 0; }
+    else if (d.pasa) convierte(op.forma === "fic");
+    else if (d.c) { if (op.tab === "jug") op.col = d.c; else if (op.tab === "mat") op.matCol = op.matCol === d.c ? null : d.c; else op.dib.col = d.c; const s = $("cajon").scrollTop; cajon(); $("cajon").scrollTop = s; }
     else if (d.o) { const [k, v] = d.o.split(":"); op.dib[k] = k === "g" ? +v : v; cajon(); }
     else if (d.e) { const [k, v] = d.e.split(":"); doc[k] = k === "corte" ? +v : v; ponCampo(); cajon(); hecho(); }
     else if (d.campo) { doc.campo = d.campo; Object.assign(doc.vista, { z: 1, x: 0, y: 0 }); seleccion([]); montaTodo(); const s = $("cajon").scrollTop; cajon(); $("cajon").scrollTop = s; vistas(); hecho(); }
@@ -412,7 +419,7 @@
   addEventListener("pagehide", () => { if (!doc.ejemplo) LS.pon("actual", doc); }); document.addEventListener("visibilitychange", () => document.hidden && !doc.ejemplo && guarda());
   window.__pizarra = { get doc() { return doc; }, aPix, abre, imagen, ren, tramo, fotograma, coloca, dibuja, sombras, quietos, get anima() { return anima; } };
   if (!window.claude && window.self === window.top) { // app instalable: guarda todo para usarla sin conexión
-    navigator.storage?.persist?.().catch(() => {}); if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+    navigator.storage?.persist?.().catch(() => {}); if ("serviceWorker" in navigator && location.protocol === "https:") { const habia = navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener("controllerchange", () => { if (habia && !hist.length && !graba && performance.now() < 30000) location.reload(); }); navigator.serviceWorker.register("sw.js").catch(() => {}); } // versión nueva recién abierta la app: entra ya
   }
   if (window.claude?.use) { claude.use("downloads").then((d) => (descargas = d)); Promise.all([claude.use("db"), claude.use("user")]).then(async ([d, u]) => { const id = d && (await u?.id?.()); if (id) nube = d.collection("data/users/" + id); }).catch(() => {}); }
 })();

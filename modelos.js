@@ -139,12 +139,44 @@
     fitball: { n: "Fitball", r: 0.36, f: () => gr(bola(0.325, una("fi", () => rugosa("#2f6fd0", "#2862ba", "fit")), 0.3)) },
   };
 
+  // ---- fichas: las de pizarra táctica, con volumen. Son jugadores con otra forma. ----
+  const FICHAS = { ficha: "Ficha", fichadir: "Con dirección", fichapie: "De pie", peon: "Peón" }, esFicha = (it) => it.t === "jug" && it.pose in FICHAS;
+  const TINTA = { amarillo: 1, blanco: 1, fluor: 1, celeste: 1, naranja: 1, gris: 1, rosa: 1 }, nums = {};
+  const enFicha = (it) => esFicha(it) && it.pose !== "peon" && !!it.txt && it.txt.length <= 3; // el número va pintado; los nombres, en etiqueta
+  function numero(txt, col) {
+    const k = txt + "|" + !!TINTA[col]; if (nums[k]) return nums[k];
+    const c = lienzo(256, 256), g = c.getContext("2d"); g.fillStyle = TINTA[col] ? "#17181b" : "#ffffff"; g.textAlign = "center"; g.textBaseline = "alphabetic"; let p = 190; do g.font = `800 ${p}px Outfit, sans-serif`; while (g.measureText(txt).width > 216 && (p -= 8) > 40);
+    const q = g.measureText(txt); g.fillText(txt, 128, 128 + (q.actualBoundingBoxAscent - q.actualBoundingBoxDescent) / 2); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8;
+    return (nums[k] = new T.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.4, envMapIntensity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  }
+  const planoN = new T.PlaneGeometry(1, 1), planoS = new T.PlaneGeometry(1, 1).rotateX(-PI / 2), _p = new T.Vector3(), _q = new T.Quaternion(), _e = new T.Vector3(), _d = new T.Vector3(), EY = new T.Vector3(0, 1, 0);
+  function tumbado(it, y, l) { // número tumbado sobre la ficha: siempre se lee derecho desde la cámara
+    const m = new T.Mesh(planoS, numero(it.txt, it.col)); m.position.y = y; m.scale.setScalar(l); m.renderOrder = 4; m.receiveShadow = true;
+    m.onBeforeRender = (r, s, cam) => { m.matrixWorld.decompose(_p, _q, _e); _d.setFromMatrixColumn(cam.matrixWorld, 0); m.matrixWorld.compose(_p, _q.setFromAxisAngle(EY, Math.atan2(-_d.z, _d.x)), _e); }; return m;
+  }
+  function ficha(it) {
+    const c = COLORES[it.col] || it.col, cuerpo = pla(c, 0.5, { envMapIntensity: 0.32 }), aro = pla(TINTA[it.col] ? "#1d1e22" : "#f4f4f0", 0.5), n = enFicha(it);
+    if (it.pose === "peon") return gr(torno([[0, 0], [0.34, 0], [0.36, 0.03], [0.36, 0.1], [0.33, 0.14], [0.27, 0.17], [0.2, 0.25], [0.155, 0.4], [0.135, 0.6], [0.14, 0.72], [0.2, 0.76], [0.21, 0.79], [0.2, 0.82], [0.12, 0.85], [0, 0.86]], cuerpo, 56), torno([[0.362, 0.045], [0.368, 0.055], [0.368, 0.08], [0.362, 0.09]], aro, 56), me(new T.SphereGeometry(0.235, 40, 28).translate(0, 1.04, 0), cuerpo));
+    if (it.pose === "fichapie") {
+      const g = gr(torno([[0, 0], [0.4, 0], [0.42, 0.025], [0.42, 0.07], [0.39, 0.1], [0.12, 0.13], [0, 0.13]], cuerpo, 56)), y = 0.62;
+      g.add(torno([[0, -0.06], [0.48, -0.06], [0.515, -0.035], [0.515, 0.035], [0.48, 0.06], [0, 0.06]], cuerpo, 64).rotateX(PI / 2).translateY(0)); g.children[1].position.y = y;
+      for (const s of [1, -1]) { const a = me(new T.RingGeometry(0.42, 0.455, 64), aro); a.castShadow = false; a.position.set(0, y, s * 0.0625); if (s < 0) a.rotation.y = PI; g.add(a); if (n) { const m = new T.Mesh(planoN, numero(it.txt, it.col)); m.scale.setScalar(0.84); m.position.set(0, y, s * 0.064); if (s < 0) m.rotation.y = PI; m.renderOrder = 4; g.add(m); } }
+      return g;
+    }
+    const h = 0.19, g = gr();
+    if (it.pose === "fichadir") { // gota: la punta marca hacia dónde mira
+      const R = 0.49, D = 0.88, a = Math.acos(R / D), s = new T.Shape(); s.absarc(0, 0, R, PI / 2 + a, PI / 2 - a + PI * 2); s.lineTo(0.05, D - 0.06); s.quadraticCurveTo(0, D, -0.05, D - 0.06); s.closePath();
+      g.add(me(new T.ExtrudeGeometry(s, { depth: h - 0.07, bevelSize: 0.035, bevelThickness: 0.035, bevelSegments: 5, curveSegments: 48 }).rotateX(PI / 2).translate(0, h - 0.035, 0), cuerpo));
+    } else g.add(torno([[0, 0], [0.5, 0], [0.54, 0.02], [0.55, 0.05], [0.55, h - 0.05], [0.535, h - 0.015], [0.5, h], [0.45, h], [0, h]], cuerpo, 72), torno([[0.551, 0.075], [0.557, 0.083], [0.557, 0.107], [0.551, 0.115]], aro, 72));
+    const a = me(new T.RingGeometry(0.43, 0.465, 72).rotateX(-PI / 2).translate(0, h + 0.003, 0), aro); a.castShadow = false; g.add(a); if (n) g.add(tumbado(it, h + 0.005, 0.86)); g.scale.setScalar(1.18); return gr(g);
+  }
+
   function crear(it) {
-    if (it.t === "jug") return figura(it);
+    if (it.t === "jug") return esFicha(it) ? ficha(it) : figura(it);
     if (it.t === "mat") return MATERIAL[it.m].f(COLORES[it.col] || it.col);
     const g = BALON[it.m].f(); const s = /* algo mayores que el tamaño real, para que se lean */ it.m === "tenis" ? 1.8 : ["fitball", "monton"].includes(it.m) ? 1.1 : 1.35; const h = gr(g); g.scale.setScalar(s); return h;
   }
-  const radio = (it) => (it.t === "jug" ? 0.36 : it.t === "mat" ? MATERIAL[it.m].r : BALON[it.m].r * 1.3);
-  const alto = (it) => (it.t === "jug" ? 1.8 : it.t === "bal" ? 0.3 : { conoalto: 0.5, pica: 1.65, muneco: 1.8, vallaalta: 0.62, rebotered: 1, minip: 1, porteria3: 2, porteria8: 2, porteria11: 2.44, reboteplano: 0.45 }[it.m] || 0.25);
-  window.Modelos = { cargar, crear, postura, preparar: geoFigura, radio, alto, COLORES, MATERIAL, BALON, porteria };
+  const radio = (it) => (esFicha(it) ? (it.pose === "peon" ? 0.4 : it.pose === "fichapie" ? 0.56 : 0.66) : it.t === "jug" ? 0.36 : it.t === "mat" ? MATERIAL[it.m].r : BALON[it.m].r * 1.3);
+  const alto = (it) => (esFicha(it) ? { fichapie: 1.14, peon: 1.28 }[it.pose] || 0.2 : it.t === "jug" ? 1.8 : it.t === "bal" ? 0.3 : { conoalto: 0.5, pica: 1.65, muneco: 1.8, vallaalta: 0.62, rebotered: 1, minip: 1, porteria3: 2, porteria8: 2, porteria11: 2.44, reboteplano: 0.45 }[it.m] || 0.25);
+  window.Modelos = { cargar, crear, postura, preparar: geoFigura, radio, alto, FICHAS, esFicha, enFicha, COLORES, MATERIAL, BALON, porteria };
 })();

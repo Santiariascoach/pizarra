@@ -1,5 +1,5 @@
 // Funciona sin conexión. Al cambiar la app, sube el número de versión.
-const C = "pizarra-v1", BASE = ["./", "index.html", "estilos.css", "three.min.js", "cesped.js", "modelos.js", "app.js", "figuras.txt", "manifest.webmanifest", "icono-180.png", "icono-192.png", "icono-512.png"];
+const C = "pizarra-v2", BASE = ["./", "index.html", "estilos.css", "three.min.js", "cesped.js", "modelos.js", "app.js", "figuras.txt", "manifest.webmanifest", "icono-180.png", "icono-192.png", "icono-512.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(C).then((c) => Promise.all(BASE.map(async (a) => { const r = await fetch(a, { cache: "no-store" }); if (!r.ok) throw new Error(a); await c.put(a, r); }))).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x.startsWith("pizarra-") && x !== C).map((x) => caches.delete(x)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", (e) => {

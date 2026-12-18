@@ -81,12 +81,13 @@ textarea{min-height:92px;resize:vertical}
 #mando button{flex:none}#mando p{margin:0 6px 0 0;font-size:15px;max-width:40ch}
 #punto{position:absolute;right:8px;bottom:8px;width:44px;padding:0;background:none}#punto::after{content:"";position:absolute;inset:16px;border-radius:50%;background:#ffffff59}
 .graba header,.graba #rail,.graba #cajon,.graba #tiempo,.graba #vistas,.graba #marco,.graba #barra,.graba #pista,.graba #asas{display:none}
+.pasa{width:100%;min-height:44px;margin-top:10px;font-size:14px}
 @media(max-width:1180px){#estado{display:none}}
 @media(max-width:860px){
  main{flex-direction:column-reverse}header{gap:5px;padding:6px 8px;flex-wrap:wrap}header button{padding:0 10px;font-size:14px}#titulo{flex-basis:100%;height:40px}.grupo{margin-right:auto}
  #rail{width:auto;flex-direction:row;border:0;border-top:1px solid var(--bor);padding:4px;gap:0}#rail button{flex:1;height:52px;font-size:13px;gap:1px}
  #cajon{width:auto;height:158px;padding:8px;display:flex;gap:8px;align-items:stretch;overflow-x:auto;overflow-y:hidden;border:0;border-top:1px solid var(--bor);touch-action:pan-x}
- #cajon h3{display:none}#cajon>*{flex:none}.fichas{display:flex}.ficha{width:96px;touch-action:pan-x}.campo{width:150px}.colores{grid-template-columns:repeat(4,34px);align-content:center}.seg{flex-direction:column}.seg button{min-height:40px}.marca{width:120px}
+ #cajon h3{display:none}#cajon>*{flex:none}.fichas{display:flex}.ficha{width:96px;touch-action:pan-x}.campo{width:150px}.colores{grid-template-columns:repeat(4,34px);align-content:center}.seg{flex-direction:column}#tiempo .seg{flex-direction:row}.seg button{min-height:40px}.marca{width:120px}.pasa{width:130px;margin:0}
  .rej{grid-template-columns:1fr 1fr}#pista{top:62px;max-width:calc(100% - 20px)}#pop .fichas{display:grid;grid-template-columns:repeat(3,86px)}#pop .ficha{width:auto}
 }
 @media(prefers-reduced-motion:no-preference){button{transition:background .12s}}
