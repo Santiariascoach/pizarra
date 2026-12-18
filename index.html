@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Pizarra de tareas</title>
+<meta name="claude:search" content="Diseñador de tareas y ejercicios de fútbol en 3D con césped realista. Se eligen campos o zonas verdes, se colocan jugadores, entrenadores, conos, vallas, picas, aros, reboteadores, porterías y balones, y se dibujan flechas y figuras continuas o discontinuas. Pizarra táctica oscura y dorada, pensada para tableta, con ficha, biblioteca exportación de imagen, animación por pasos y modo de grabación con la pantalla limpia.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Outfit:wght@600;700&display=swap">
+<link rel="stylesheet" href="estilos.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icono-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pizarra">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#12110e">
+</head>
+<body>
+<header>
+  <input id="titulo" aria-label="Nombre de la tarea" placeholder="Tarea sin nombre" maxlength="120" autocomplete="off">
+  <span id="estado" role="status"></span>
+  <div class="grupo"><button id="deshacer" aria-label="Deshacer"></button><button id="rehacer" aria-label="Rehacer"></button></div>
+  <button id="bTareas">Mis tareas</button>
+  <button id="bFicha">Ficha</button>
+  <button id="bImagen" class="oro">Guardar imagen</button>
+</header>
+<main>
+  <nav id="rail" aria-label="Elementos"></nav>
+  <aside id="cajon" aria-label="Opciones"></aside>
+  <div id="zona">
+  <section id="escena">
+    <canvas id="lienzo" aria-label="Campo"></canvas>
+    <div id="marco" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div id="asas"></div>
+    <div id="vistas" role="group" aria-label="Vista"></div>
+    <div id="pista" role="status" hidden></div>
+    <div id="pop" hidden></div>
+    <div id="barra" role="toolbar" aria-label="Elemento seleccionado" hidden></div>
+    <div id="carga"><b>Pizarra de tareas</b><span>Preparando el césped…</span><progress id="prog" max="1" value="0"></progress></div>
+    <div id="mando" hidden></div>
+    <button id="punto" aria-label="Mostrar controles" hidden></button>
+  </section>
+  <div id="tiempo" role="toolbar" aria-label="Movimiento"></div>
+  </div>
+</main>
+<dialog id="dlg"></dialog>
+<script src="three.min.js"></script>
+<script src="cesped.js"></script>
+<script src="modelos.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
